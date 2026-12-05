@@ -120,4 +120,4 @@ The API will be available at `http://localhost:5000`.
 
 * **Course:** BSD3513 – Introduction to Artificial Intelligence
 * **Institution:** Universiti Malaysia Pahang Al-Sultan Abdullah (UMPSA)
-* **Developed By:** `<Your Name>` (`<Your Matric ID>`)
+* **Developed By:** `CHIAM KHAI WEN` (`<SD24040`)
