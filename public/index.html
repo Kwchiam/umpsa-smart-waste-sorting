@@ -1,89 +1,265 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome to Firebase Hosting</title>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UMPSA Smart Waste Scanner</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 540px; margin: 24px auto; padding: 0 16px; background: #f4f7f6; color: #1f2937; }
+    .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 14px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: #065f46; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { display: block; width: 100%; padding: 13px 10px; background: #059669; color: #fff; border: none; border-radius: 10px; font-size: 0.96rem; font-weight: 600; cursor: pointer; text-align: center; box-sizing: border-box; }
+    .btn:hover { background: #047857; }
+    .btn-secondary { background: #0284c7; }
+    .btn-secondary:hover { background: #0369a1; }
+    .btn-danger { background: #dc2626; }
+    .btn-danger:hover { background: #b91c1c; }
+    select { margin-top: 6px; width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #d1d5db; margin-bottom: 14px; font-size: 0.95rem; }
+    #cameraBox { display: none; margin-top: 14px; text-align: center; }
+    #cameraStream { width: 100%; max-height: 320px; border-radius: 10px; background: #111827; object-fit: cover; margin-bottom: 10px; }
+    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .preview-grid img { width: 100%; border-radius: 10px; border: 1px solid #e5e7eb; aspect-ratio: 1 / 1; object-fit: cover; }
+    .bin-badge { color: #fff; padding: 12px; border-radius: 10px; font-weight: 700; margin: 12px 0 8px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.9rem; }
+    .stat-box { background: #ecfdf5; padding: 10px; border-radius: 8px; }
+    .pill { display: inline-block; font-size: 0.78rem; padding: 3px 9px; border-radius: 999px; background: #fef3c7; color: #92400e; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>UMPSA Smart Waste Sorting Assistant</h1>
+    <p style="margin:0 0 8px; font-size:0.9rem; color:#4b5563;">Use your camera or upload a photo to find the right campus recycling bin.</p>
+    <span id="serverBadge" class="pill">AI Server: Waking up...</span>
 
-    <!-- update the version number as needed -->
-    <script defer src="/__/firebase/13.4.0/firebase-app-compat.js"></script>
-    <!-- include only the Firebase features as you need -->
-    <script defer src="/__/firebase/13.4.0/firebase-auth-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-firestore-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-functions-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-messaging-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-storage-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-analytics-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-remote-config-compat.js"></script>
-    <script defer src="/__/firebase/13.4.0/firebase-performance-compat.js"></script>
-    <!-- 
-      initialize the SDK after all desired features are loaded, set useEmulator to false
-      to avoid connecting the SDK to running emulators.
-    -->
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+    <label for="zone" style="display:block; font-size:0.85rem; font-weight:600;">Campus Location:</label>
+    <select id="zone">
+      <option value="UMPSA Gambang - Library">UMPSA Gambang - Library</option>
+      <option value="UMPSA Gambang - Cafeteria">UMPSA Gambang - Cafeteria</option>
+      <option value="UMPSA Pekan - Faculty Block">UMPSA Pekan - Faculty Block</option>
+      <option value="UMPSA Pekan - Kolej Kediaman">UMPSA Pekan - Kolej Kediaman</option>
+    </select>
 
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
-      @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
-      }
-    </style>
-  </head>
-  <body>
-    <div id="message">
-      <h2>Welcome</h2>
-      <h1>Firebase Hosting Setup Complete</h1>
-      <p>You're seeing this because you've successfully setup Firebase Hosting. Now it's time to go build something extraordinary!</p>
-      <a target="_blank" href="https://firebase.google.com/docs/hosting/">Open Hosting Documentation</a>
+    <div class="btn-row">
+      <button type="button" id="openCameraBtn" class="btn">Open Camera</button>
+      <label class="btn btn-secondary">
+        Upload Image
+        <input type="file" id="imageInput" accept="image/*" style="display:none;" />
+      </label>
     </div>
-    <p id="load">Firebase SDK Loading&hellip;</p>
 
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const loadEl = document.querySelector('#load');
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
-        // // The Firebase SDK is initialized and available here!
-        //
-        // firebase.auth().onAuthStateChanged(user => { });
-        // firebase.database().ref('/path/to/ref').on('value', snapshot => { });
-        // firebase.firestore().doc('/foo/bar').get().then(() => { });
-        // firebase.functions().httpsCallable('yourFunction')().then(() => { });
-        // firebase.messaging().requestPermission().then(() => { });
-        // firebase.storage().ref('/path/to/ref').getDownloadURL().then(() => { });
-        // firebase.analytics(); // call to activate
-        // firebase.analytics().logEvent('tutorial_completed');
-        // firebase.performance(); // call to activate
-        //
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
+    <div id="cameraBox">
+      <video id="cameraStream" autoplay playsinline muted></video>
+      <div class="btn-row">
+        <button type="button" id="captureBtn" class="btn">Capture & Scan</button>
+        <button type="button" id="closeCameraBtn" class="btn btn-danger">Close Camera</button>
+      </div>
+    </div>
 
-        try {
-          let app = firebase.app();
-          let features = [
-            'auth', 
-            'database', 
-            'firestore',
-            'functions',
-            'messaging', 
-            'storage', 
-            'analytics', 
-            'remoteConfig',
-            'performance',
-          ].filter(feature => typeof app[feature] === 'function');
-          loadEl.textContent = `Firebase SDK loaded with ${features.join(', ')}`;
-        } catch (e) {
-          console.error(e);
-          loadEl.textContent = 'Error loading the Firebase SDK, check the console.';
+    <p id="status" style="font-size:0.85rem; color:#6b7280; margin:10px 0 0;"></p>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong id="wasteLabel" style="font-size:1.2rem;"></strong>
+      <span id="confLabel" style="background:#d1fae5; color:#065f46; padding:4px 10px; border-radius:999px; font-size:0.85rem; font-weight:600;"></span>
+    </div>
+    <div class="bin-badge" id="binBadge"></div>
+    <p id="instructionText" style="font-size:0.92rem; margin:6px 0 0; line-height:1.45;"></p>
+
+    <div class="preview-grid">
+      <div>
+        <small style="color:#6b7280; display:block; margin-bottom:4px;">Scanned Image</small>
+        <img id="origPreview" alt="Original waste" />
+      </div>
+      <div>
+        <small style="color:#6b7280; display:block; margin-bottom:4px;">Grad-CAM Focus</small>
+        <img id="gradcamPreview" alt="Grad-CAM heatmap" />
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong style="display:block; margin-bottom:8px;">Live UMPSA Scan Log (Firebase Firestore)</strong>
+    <div class="stats" id="statsGrid">Loading scan counts...</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 1. PASTE YOUR FIREBASE API KEY HERE
+    const firebaseConfig = {
+      apiKey: "AIzaSyAbdWef5wS6Flfqdhdm7HBuOtcQio3CLwA",
+      authDomain: "umpsa-waste-scanner.firebaseapp.com",
+      projectId: "umpsa-waste-scanner",
+      storageBucket: "umpsa-waste-scanner.firebasestorage.app",
+      messagingSenderId: "430039247107",
+      appId: "1:430039247107:web:8ff0da8945e348288ea136",
+      measurementId: "G-691RDYW6Z5"
+    };
+
+    // 2. PASTE YOUR RENDER URL + /predict HERE
+    const API_URL = "[https://umpsa-waste-api.onrender.com/predict](https://umpsa-waste-api.onrender.com/predict)";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    let activeStream = null;
+
+    async function wakeServer() {
+      const badge = document.getElementById("serverBadge");
+      try {
+        const healthUrl = API_URL.replace(/\/predict\/?$/, "/");
+        const res = await fetch(healthUrl);
+        if (res.ok) {
+          badge.textContent = "AI Server: Ready";
+          badge.style.background = "#d1fae5";
+          badge.style.color = "#065f46";
         }
+      } catch {
+        badge.textContent = "AI Server: Check API_URL";
+        badge.style.background = "#fee2e2";
+        badge.style.color = "#991b1b";
+      }
+    }
+
+    function stopCamera() {
+      if (activeStream) {
+        activeStream.getTracks().forEach(track => track.stop());
+        activeStream = null;
+      }
+      document.getElementById("cameraBox").style.display = "none";
+    }
+
+    document.getElementById("openCameraBtn").addEventListener("click", async () => {
+      const status = document.getElementById("status");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = "Camera API is not supported in this browser.";
+        return;
+      }
+      try {
+        stopCamera();
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        const video = document.getElementById("cameraStream");
+        video.srcObject = activeStream;
+        document.getElementById("cameraBox").style.display = "block";
+        status.textContent = "Camera ready. Point at the waste item and tap Capture & Scan.";
+      } catch (err) {
+        status.textContent = "Camera permission denied or unavailable: " + err.message;
+      }
+    });
+
+    document.getElementById("closeCameraBtn").addEventListener("click", () => {
+      stopCamera();
+      document.getElementById("status").textContent = "";
+    });
+
+    document.getElementById("captureBtn").addEventListener("click", () => {
+      const video = document.getElementById("cameraStream");
+      if (!video.videoWidth) return;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 224;
+      canvas.height = 224;
+      canvas.getContext("2d").drawImage(video, 0, 0, 224, 224);
+
+      document.getElementById("origPreview").src = canvas.toDataURL("image/jpeg", 0.9);
+      stopCamera();
+
+      canvas.toBlob(blob => {
+        if (blob) analyzeWasteBlob(blob);
+      }, "image/jpeg", 0.9);
+    });
+
+    function resizeFile(file, size = 224) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          canvas.getContext("2d").drawImage(img, 0, 0, size, size);
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Resize failed")), "image/jpeg", 0.9);
+        };
+        img.onerror = () => reject(new Error("Invalid image file"));
+        img.src = URL.createObjectURL(file);
       });
-    </script>
-  </body>
+    }
+
+    document.getElementById("imageInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      stopCamera();
+      document.getElementById("origPreview").src = URL.createObjectURL(file);
+      const smallBlob = await resizeFile(file, 224);
+      analyzeWasteBlob(smallBlob);
+    });
+
+    async function analyzeWasteBlob(blob) {
+      const status = document.getElementById("status");
+      status.textContent = "Analyzing image with EfficientNet-B0...";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
+
+      try {
+        const formData = new FormData();
+        formData.append("image", blob, "scan.jpg");
+
+        const res = await fetch(API_URL, { method: "POST", body: formData, signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`Server error ${res.status}`);
+        const data = await res.json();
+
+        document.getElementById("wasteLabel").textContent = data.waste_type;
+        document.getElementById("confLabel").textContent = `${data.confidence}% confidence`;
+        const badge = document.getElementById("binBadge");
+        badge.textContent = `Dispose in: ${data.bin}`;
+        badge.style.backgroundColor = data.bin_color;
+        document.getElementById("instructionText").textContent = data.instruction;
+        document.getElementById("gradcamPreview").src = data.gradcam_image;
+        document.getElementById("resultCard").style.display = "block";
+        status.textContent = "Scan complete and logged to Firebase Firestore.";
+
+        await addDoc(collection(db, "waste_scans"), {
+          wasteType: data.waste_type,
+          confidence: data.confidence,
+          bin: data.bin,
+          campusZone: document.getElementById("zone").value,
+          timestamp: serverTimestamp()
+        });
+
+        refreshStats();
+      } catch (err) {
+        clearTimeout(timeoutId);
+        status.textContent =
+          err.name === "AbortError"
+            ? "Timed out after 90s. Check Render Logs for cold start or memory."
+            : "Error: " + err.message;
+      }
+    }
+
+    async function refreshStats() {
+      try {
+        const counts = { "Paper": 0, "Plastic and Metals": 0, "Glass": 0, "Other Waste": 0 };
+        const snap = await getDocs(collection(db, "waste_scans"));
+        snap.forEach(doc => {
+          const t = doc.data().wasteType;
+          if (t in counts) counts[t]++;
+        });
+        document.getElementById("statsGrid").innerHTML = Object.entries(counts)
+          .map(([k, v]) => `<div class="stat-box"><strong>${k}</strong><br>${v} items scanned</div>`)
+          .join("");
+      } catch {
+        document.getElementById("statsGrid").textContent = "Check Firestore rules or firebaseConfig.";
+      }
+    }
+
+    wakeServer();
+    refreshStats();
+  </script>
+</body>
 </html>
