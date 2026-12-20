@@ -86,9 +86,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeFirestore, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // 1. PASTE YOUR FIREBASE API KEY HERE
     const firebaseConfig = {
       apiKey: "",
       authDomain: "umpsa-waste-scanner.firebaseapp.com",
@@ -99,11 +98,10 @@
       measurementId: "G-691RDYW6Z5"
     };
 
-    // 2. PASTE YOUR RENDER URL + /predict HERE
     const API_URL = "https://umpsa-smart-waste-sorting.onrender.com/predict";
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, { experimentalForceLongPolling: true });
     let activeStream = null;
 
     async function wakeServer() {
@@ -115,6 +113,10 @@
           badge.textContent = "AI Server: Ready";
           badge.style.background = "#d1fae5";
           badge.style.color = "#065f46";
+        } else {
+          badge.textContent = `AI Server: Error ${res.status}`;
+          badge.style.background = "#fee2e2";
+          badge.style.color = "#991b1b";
         }
       } catch {
         badge.textContent = "AI Server: Check API_URL";
@@ -222,17 +224,22 @@
         document.getElementById("instructionText").textContent = data.instruction;
         document.getElementById("gradcamPreview").src = data.gradcam_image;
         document.getElementById("resultCard").style.display = "block";
-        status.textContent = "Scan complete and logged to Firebase Firestore.";
+        status.textContent = "Scan complete. Saving to Firebase Firestore...";
 
-        await addDoc(collection(db, "waste_scans"), {
-          wasteType: data.waste_type,
-          confidence: data.confidence,
-          bin: data.bin,
-          campusZone: document.getElementById("zone").value,
-          timestamp: serverTimestamp()
-        });
-
-        refreshStats();
+        try {
+          await addDoc(collection(db, "waste_scans"), {
+            wasteType: data.waste_type,
+            confidence: data.confidence,
+            bin: data.bin,
+            campusZone: document.getElementById("zone").value,
+            timestamp: serverTimestamp()
+          });
+          await refreshStats();
+          status.textContent = "Scan complete and logged to Firebase Firestore.";
+        } catch (fbErr) {
+          console.error("Firestore write error:", fbErr);
+          status.textContent = `Scan complete, but Firestore save failed: ${fbErr.code || fbErr.message}`;
+        }
       } catch (err) {
         clearTimeout(timeoutId);
         status.textContent =
@@ -253,8 +260,9 @@
         document.getElementById("statsGrid").innerHTML = Object.entries(counts)
           .map(([k, v]) => `<div class="stat-box"><strong>${k}</strong><br>${v} items scanned</div>`)
           .join("");
-      } catch {
-        document.getElementById("statsGrid").textContent = "Check Firestore rules or firebaseConfig.";
+      } catch (err) {
+        console.error("Firestore read error:", err);
+        document.getElementById("statsGrid").textContent = `Firestore error: ${err.code || err.message}`;
       }
     }
 
